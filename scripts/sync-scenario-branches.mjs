@@ -8,6 +8,9 @@
 // What it does, in order:
 //   1. fetches `azure-pipelines.yml` from the public GitHub copy (anonymous) and,
 //      if your base branch does not have the current version, commits and pushes it;
+//      the same for the `.airreview/` folder (identity card and skills) and
+//      `.github/copilot-instructions.md`, which must be on the base branch because
+//      the reviewers read the rules from the target branch;
 //   2. merges the base branch into each local scenario branch and pushes it, so
 //      the pull requests run the current pipeline (a manual run reads the YAML
 //      of the branch it runs on).
@@ -77,6 +80,23 @@ try {
     sh(`git -c commit.gpgsign=false commit --quiet -m "ci: manual review with a pull request id (pipeline update)"`);
     sh(`git push --quiet ${remote} ${base}`);
     log.push(`${base}: azure-pipelines.yml updated and pushed`);
+  }
+
+  // 1b. The team rules: .airreview/ (identity card and skills, read from the target branch by
+  // air-review) and the matching instructions file of Copilot code review.
+  const TEAM_PATHS = [".airreview", ".github/copilot-instructions.md"];
+  const files = sh(`git ls-tree -r --name-only FETCH_HEAD -- ${TEAM_PATHS.join(" ")}`).split("\n").filter(Boolean);
+  if (files.length === 0) {
+    log.push(`${base}: no .airreview folder on the GitHub copy, nothing to sync`);
+  } else {
+    sh(`git checkout FETCH_HEAD -- ${files.join(" ")}`);
+    if (sh(`git status --porcelain -- ${files.join(" ")}`)) {
+      sh(`git -c commit.gpgsign=false commit --quiet -m "docs(review): sync the air-review identity card and skills"`);
+      sh(`git push --quiet ${remote} ${base}`);
+      log.push(`${base}: .airreview (${files.length} files) updated and pushed`);
+    } else {
+      log.push(`${base}: .airreview already current`);
+    }
   }
 
   // 2. Carry the base branch into each scenario branch.

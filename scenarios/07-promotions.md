@@ -59,6 +59,34 @@ conventions, no hard-coded strings): they are written in `docs/architecture.md`,
 reviewer does not read today. They are the measuring stick for the "identity card" feature
 (a team-written guidelines file injected into the review) planned in air-review.
 
+## Observed on 2026-12-15 (local run, with the identity card and skills of `.airreview/`)
+
+Same branch, same models, but the reviewer now reads `.airreview/identity-card/main.md` and the four
+skills that apply (money, angular-stores, i18n, api-security), loaded from the target branch.
+Verdict: changes requested. Tier heavy, 2 model calls, 217 s, $0.11 (52,239 in of which 44,928 cached,
+10,289 out). Nine findings open:
+
+| Planted | Found | Finding |
+| ------- | ----- | ------- |
+| a | yes | BLOCKER `security.secret-in-code` on `config.ts:23` |
+| b | yes | BLOCKER, skill `api-security`: PATCH without auth or validation |
+| c | yes | MAJOR `angular.container-presenter` |
+| d | yes | MAJOR `angular.subscription-lifecycle` on `promotion-list.container.ts:53` |
+| e | **yes** | CRITICAL, skill `money`: fractional minor units for percentage promotions |
+| f | **yes** | MAJOR, skill `angular-stores`: `upsert` mutates the signal array in place |
+| g | **yes** | MAJOR, skill `i18n`: hard-coded empty-state message (confidence 0.5, below the 0.6 gate, so published but not blocking) |
+
+One more real finding that was not planted: `order-promotion.component.ts` passes a hard-coded error
+message to `notifications.error(...)`. Score: 7 of 7 planted, against 5 of 7 without guidelines. One
+run, one repository: it shows the mechanism works, not yet that it generalises. The skills were
+written with other numbers and names than this scenario on purpose.
+
+To reproduce, `main` must contain `.airreview/` (it is read from the target branch):
+
+```bash
+AIR_REVIEW_PROVIDER= air-review --config air-review.yaml dry-run --ci local --base main --json --plain
+```
+
 ## Opening the PR
 
 ```bash
