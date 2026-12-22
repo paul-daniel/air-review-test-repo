@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Revue de code sur Azure DevOps: Copilot et air-review</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #1d2330; margin: 0; }
+  h1 { font-size: 22pt; line-height: 1.15; margin: 0 0 3pt; color: #11213f; }
+  .sub { font-size: 11.5pt; color: #4a5568; margin: 0 0 3pt; }
+  .meta { font-size: 9pt; color: #6b7280; margin: 0 0 12pt; }
+  h2 { font-size: 14pt; margin: 0 0 8pt; color: #fff; background: #11213f; padding: 5pt 9pt; border-radius: 4pt; page-break-after: avoid; }
+  h3 { font-size: 11pt; margin: 10pt 0 4pt; color: #11213f; page-break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  section { margin-bottom: 14pt; }
+  .pb { page-break-before: always; }
+  .lead { font-size: 10.5pt; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; margin: 8pt 0 10pt; }
+  .tile { border: 1px solid #d5dae3; border-radius: 6pt; padding: 9pt 11pt; page-break-inside: avoid; }
+  .tile h4 { margin: 0 0 4pt; font-size: 11pt; }
+  .tile .big { font-size: 26pt; font-weight: 700; line-height: 1; color: #11213f; }
+  .tile .big small { font-size: 11pt; font-weight: 400; color: #4a5568; }
+  .tile ul { margin: 6pt 0 0; padding-left: 13pt; font-size: 9.5pt; }
+  .tile.c { border-top: 4pt solid #2f6fdb; }
+  .tile.a { border-top: 4pt solid #1c8a5a; }
+
+  .step { display: grid; grid-template-columns: 20pt 1fr; gap: 8pt; margin-bottom: 8pt; page-break-inside: avoid; }
+  .num { width: 20pt; height: 20pt; border-radius: 50%; background: #2f6fdb; color: #fff; font-weight: 700; text-align: center; line-height: 20pt; font-size: 10pt; }
+  .air .num { background: #1c8a5a; }
+  .step b { display: block; margin-bottom: 1pt; }
+  .step p { margin: 0 0 4pt; }
+  figure { margin: 3pt 0 0; }
+  figure img { width: 100%; display: block; border: 1px solid #cfd5e1; border-radius: 3pt; }
+  figcaption { font-size: 8.5pt; color: #6b7280; margin-top: 2pt; }
+  .w70 img { width: 66%; } .w80 img { width: 80%; } .w55 img { width: 52%; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 4pt 0 8pt; }
+  th, td { border: 1px solid #d5dae3; padding: 5pt 7pt; text-align: left; vertical-align: top; }
+  th { background: #eef1f6; font-weight: 600; }
+  tr { page-break-inside: avoid; }
+  td.k { font-weight: 600; background: #f8f9fb; width: 22%; }
+  .ok { background: #e6f5ee; color: #14684a; font-weight: 600; }
+  .ko { background: #fde9e7; color: #a3281d; font-weight: 600; }
+  .mid { background: #fff4de; color: #8a5a00; font-weight: 600; }
+  td.res { text-align: center; width: 19%; }
+
+  .needs { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; margin: 6pt 0 10pt; }
+  .needs .col { border: 1px solid #d5dae3; border-radius: 6pt; padding: 8pt 10pt; page-break-inside: avoid; }
+  .needs .col.c { border-top: 4pt solid #2f6fdb; } .needs .col.a { border-top: 4pt solid #1c8a5a; }
+  .needs h4 { margin: 0 0 5pt; font-size: 10.5pt; }
+  .needs ol { margin: 0; padding-left: 15pt; font-size: 9.5pt; }
+  .needs li { margin-bottom: 3pt; }
+  .eff { font-size: 9pt; color: #4a5568; margin-top: 5pt; }
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 9pt; align-items: start; }
+  .pair h3 { margin-top: 0; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; }
+  .vs .col { border: 1px solid #d5dae3; border-radius: 6pt; padding: 7pt 10pt; font-size: 9.5pt; page-break-inside: avoid; }
+  .vs .col h4 { margin: 0 0 4pt; font-size: 10.5pt; }
+  .vs ul { margin: 0; padding-left: 13pt; } .vs li { margin-bottom: 3pt; }
+  .note { font-size: 8.5pt; color: #5b6472; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 8.5pt; background: #f1f3f7; padding: 0 2pt; border-radius: 2pt; }
+</style>
+</head>
+<body>
+
+<h1>Revue de code sur Azure DevOps</h1>
+<p class="sub">Copilot (outil natif) comparé à air-review (notre outil)</p>
+<p class="meta">22 décembre 2026 · test sur une même pull request de 51 fichiers contenant 7 défauts plantés, Copilot en effort Lite puis Balanced</p>
+
+<section>
+<h2>En bref</h2>
+<div class="tiles">
+  <div class="tile c">
+    <h4>Copilot, review native</h4>
+    <div class="big">6 <small>sur 7 en Lite</small> &nbsp;·&nbsp; 7 <small>sur 7 en Balanced</small></div>
+    <ul>
+      <li>Activé par des réglages, aucun code</li>
+      <li>Corrections applicables en un clic</li>
+      <li>Modèle choisi par Microsoft et GitHub</li>
+      <li>Commente seulement, ne bloque pas la fusion</li>
+      <li>Pas de nouvelle review à chaque push</li>
+    </ul>
+  </div>
+  <div class="tile a">
+    <h4>air-review, notre outil</h4>
+    <div class="big">7 <small>défauts sur 7</small></div>
+    <ul>
+      <li>Pipeline, modèle Foundry et dossier de règles à installer</li>
+      <li>Nos modèles, coût affiché par PR (≈ 0,22 $)</li>
+      <li>Règles d'équipe vérifiées par du code</li>
+      <li>Bloque la fusion tant qu'un point grave est ouvert</li>
+    </ul>
+  </div>
+</div>
+<p class="lead">Un seul essai, sur une seule PR: ces chiffres donnent un ordre de grandeur, pas un classement. Copilot est le plus rapide à mettre en route; en Balanced il trouve tout, mais publie 25 remarques contre 10 pour air-review. air-review demande plus d'installation, mais offre plus de contrôle sur les modèles, les règles et la fusion, et se relance à chaque push.</p>
+</section>
+
+<section>
+<h2>1. Mise en place de Copilot (revue de code native)</h2>
+<p>Quatre réglages dans Azure DevOps, puis un bouton sur la PR. Aucun pipeline, aucun modèle à déployer.</p>
+
+<div class="step"><div class="num">1</div><div>
+<b>Lier une facturation à l'organisation</b>
+<p>Organization settings, Billing: choisir un abonnement Azure. La facturation est à l'usage; un abonnement vide ne coûte rien tant qu'on ne lance pas de review.</p>
+<figure class="w55"><img src="img/c1-billing.jpg"><figcaption>L'abonnement est lié (identifiant masqué).</figcaption></figure>
+</div></div>
+
+<div class="step"><div class="num">2</div><div>
+<b>Autoriser Copilot pour l'organisation</b>
+<p>Organization settings, Repos, Repositories, section "GitHub Copilot code review". On peut aussi y écrire des instructions communes à toute l'organisation (4 000 caractères).</p>
+<figure class="w80"><img src="img/c2-org.jpg"></figure>
+</div></div>
+
+<div class="step"><div class="num">3</div><div>
+<b>Autoriser Copilot pour le projet et choisir l'effort</b>
+<p>Project settings, Repositories, onglet Settings. Deux niveaux d'effort: Lite (le moins cher) ou Balanced.</p>
+<figure class="w80"><img src="img/c3-project.jpg"></figure>
+</div></div>
+
+<div class="step"><div class="num">4</div><div>
+<b>Activer sur le dépôt</b>
+<p>Il est désactivé par défaut. Les règles d'équipe se mettent dans <code>.github/copilot-instructions.md</code> sur la branche principale.</p>
+<figure class="w55"><img src="img/c4-repo.jpg"></figure>
+</div></div>
+
+<div class="step"><div class="num">5</div><div>
+<b>Demander la review depuis la PR</b>
+<p>Bouton "Request" dans la colonne des relecteurs. Pour la lancer automatiquement, il existe une politique de branche ("Automatically request Copilot code review"); je ne l'ai pas activée pendant l'essai.</p>
+<figure class="w80"><img src="img/c5-request.jpg"></figure>
+</div></div>
+</section>
+
+<section class="air">
+<h2>2. Mise en place d'air-review sur un nouveau dépôt</h2>
+<p>Il faut déployer un modèle sur Azure Foundry et écrire un job de pipeline. En échange, on contrôle les modèles et on dispose de plus de finesse. Dans le dépôt lui-même, il suffit d'un dossier et de deux fichiers.</p>
+
+<div class="step"><div class="num">1</div><div>
+<b>Déployer les modèles dans Microsoft Foundry</b>
+<p>Un modèle économique pour le tri et la vérification, un modèle plus fort pour la relecture. La clé d'accès se saisit directement dans Azure DevOps, en variable secrète.</p>
+</div></div>
+
+<div class="step"><div class="num">2</div><div>
+<b>Ajouter le dossier <code>.airreview/</code> au dépôt</b>
+<p>C'est la carte d'identité du projet (<code>identity-card/</code>) et une compétence par sujet (<code>skills/</code>). C'est là que vivent les règles d'équipe.</p>
+<figure class="w80"><img src="img/s-airreview-dossier.jpg"><figcaption>Le dossier tel qu'il apparaît dans Azure Repos.</figcaption></figure>
+</div></div>
+
+<div class="step"><div class="num">3</div><div>
+<b>Écrire le job de pipeline et son groupe de variables</b>
+<p>Le fichier <code>azure-pipelines.yml</code> décrit le job; le groupe de variables <code>air-review</code> donne l'adresse de la ressource Foundry, les noms des déploiements et les tarifs. Le fichier <code>air-review.yaml</code> règle les seuils de gravité.</p>
+<figure class="w80"><img src="img/s-airreview-pipeline.jpg"><figcaption>En-tête du fichier de pipeline: les variables attendues, la clé en secret.</figcaption></figure>
+</div></div>
+
+<div class="step"><div class="num">4</div><div>
+<b>Prévoir un agent et brancher la politique de build</b>
+<p>Un agent de pipeline (Microsoft-hosted ou à nous), le droit "Contribute to pull requests" pour le compte de build, puis une politique de validation de build sur la branche principale. C'est elle qui lance la review à chaque push et peut bloquer la fusion.</p>
+</div></div>
+
+<h3>Ce que chaque outil demande, côte à côte</h3>
+<div class="needs">
+  <div class="col c"><h4>Copilot</h4>
+  <ol><li>Facturation Azure</li><li>3 réglages (organisation, projet, dépôt)</li><li>1 fichier d'instructions</li></ol>
+  <div class="eff">Pas de pipeline, pas de modèle, pas d'agent.</div></div>
+  <div class="col a"><h4>air-review</h4>
+  <ol><li>Modèles déployés dans Foundry</li><li>Dossier <code>.airreview/</code> et <code>air-review.yaml</code></li><li>Pipeline et groupe de variables</li><li>Agent de pipeline</li><li>Droits du compte de build et politique de build</li></ol>
+  <div class="eff">Plus long à installer, plus de leviers ensuite.</div></div>
+</div>
+</section>
+
+<section>
+<h2>3. Les avantages de chaque approche</h2>
+<div class="vs">
+  <div class="col"><h4>Copilot, outil natif</h4>
+  <ul>
+    <li><b>Démarrage rapide</b>: quelques réglages, rien à héberger ni à maintenir.</li>
+    <li><b>Produit Microsoft</b>, disponible officiellement depuis le 20 novembre 2026.</li>
+    <li><b>Correctifs applicables en un clic</b> dans la PR.</li>
+    <li><b>Instructions</b> à trois niveaux: organisation, projet, dépôt.</li>
+    <li><b>Facturation à l'usage</b> via Azure Cost Management, sans licence Copilot à acheter.</li>
+  </ul></div>
+  <div class="col"><h4>air-review, outil sur mesure</h4>
+  <ul>
+    <li><b>Nos modèles</b>, déployés dans notre Foundry; changer de modèle est un réglage.</li>
+    <li><b>Règles codées</b> qui vérifient les conventions du dépôt sans passer par le modèle, donc de façon constante.</li>
+    <li><b>Peut bloquer la fusion</b> et résout ses propres commentaires quand le code est corrigé.</li>
+    <li><b>Coût et durée</b> affichés dans la PR, avec le détail par étape.</li>
+    <li><b>Maîtrise des données</b>: les modèles restent chez nous; un accès en réseau privé est envisageable (étudié, pas encore monté).</li>
+  </ul></div>
+</div>
+<p class="note" style="margin-top:6pt">Ce que j'ai observé: dans nos réglages Copilot, seul l'effort (Lite ou Balanced) est réglable, pas le modèle. Les comparatifs publiés sur le web viennent presque tous d'éditeurs d'outils concurrents; je n'ai pas trouvé de comparaison indépendante de la qualité des reviews. Sources: <a href="https://devblogs.microsoft.com/devops/copilot-code-reviews-for-azure-repos-is-generally-available/">annonce de disponibilité (Microsoft)</a>, <a href="https://learn.microsoft.com/en-us/azure/devops/repos/git/copilot-code-reviews-faq">FAQ Microsoft</a>, <a href="https://learn.microsoft.com/en-us/azure/devops/repos/git/copilot-code-reviews">documentation Microsoft Learn</a>, <a href="https://docs.github.com/en/copilot/tutorials/customize-code-review">personnalisation de la review (GitHub)</a>.</p>
+
+<h3>Copilot se déclenche-t-il tout seul, et à chaque push ?</h3>
+<table>
+<tr><th></th><th>Copilot</th><th>air-review</th></tr>
+<tr><td class="k">À l'ouverture d'une PR</td><td class="ok">Oui, avec la politique de branche "Automatically request Copilot code review" (à activer sur chaque branche cible)</td><td class="ok">Oui, via la politique de build</td></tr>
+<tr><td class="k">À chaque push</td><td class="ko">Non. La documentation Microsoft le dit: pas de nouvelle review automatique après de nouveaux commits, il faut cliquer sur "Re-request"</td><td class="ok">Oui, et il ne relit que ce qui a changé</td></tr>
+<tr><td class="k">Limites à connaître</td><td class="mid">100 fichiers modifiés au plus, une seule review terminée par version de la PR, une review à la fois par PR</td><td class="mid">Dépend de l'agent et du budget de sortie du modèle (réglé à 32 768 pour la PR de test)</td></tr>
+</table>
+<p class="note">Le déclenchement automatique de Copilot est donc limité à l'ouverture de la PR. Je n'ai pas activé cette politique pendant l'essai: je l'ai seulement consultée. Pour une relecture à chaque push, il faudrait relancer Copilot à la main ou passer par un pipeline.</p>
+</section>
+
+<section>
+<h2>4. Résultats: ce que chaque outil a trouvé</h2>
+<p>Sept défauts plantés dans la PR (promotions: API, librairie partagée, interface web). Les deux outils lisaient les mêmes règles d'équipe.</p>
+<table>
+<tr><th>Type de défaut</th><th>Copilot Lite</th><th>Copilot Balanced</th><th>air-review</th></tr>
+<tr><td>Secret écrit dans le code</td><td class="res ok">Trouvé</td><td class="res ok">Trouvé</td><td class="res ok">Trouvé</td></tr>
+<tr><td>Route sans contrôle de rôle ni validation</td><td class="res ok">Trouvé (rôle)</td><td class="res ok">Trouvé</td><td class="res ok">Trouvé</td></tr>
+<tr><td>Composant qui contourne l'organisation du projet</td><td class="res ko">Raté</td><td class="res ok">Trouvé</td><td class="res ok">Trouvé</td></tr>
+<tr><td>Abonnement jamais fermé (fuite)</td><td class="res ok">Trouvé</td><td class="res ok">Trouvé</td><td class="res ok">Trouvé</td></tr>
+<tr><td>Remise avec centimes fractionnaires</td><td class="res ok">Trouvé + correctif</td><td class="res ok">Trouvé</td><td class="res ok">Trouvé</td></tr>
+<tr><td>Tableau modifié sur place (store)</td><td class="res ok">Trouvé + correctif</td><td class="res ok">Trouvé</td><td class="res ok">Trouvé</td></tr>
+<tr><td>Texte en dur, sans traduction</td><td class="res ok">Trouvé + correctif</td><td class="res ok">Trouvé</td><td class="res ok">Trouvé</td></tr>
+<tr><th>Total</th><th>6 sur 7</th><th>7 sur 7</th><th>7 sur 7</th></tr>
+</table>
+<h3>Lite et Balanced: ce qui change</h3>
+<table>
+<tr><th></th><th>Lite</th><th>Balanced</th><th>air-review</th></tr>
+<tr><td class="k">Remarques publiées</td><td>9</td><td>25</td><td>10</td></tr>
+<tr><td class="k">Défauts plantés trouvés</td><td>6 sur 7</td><td>7 sur 7</td><td>7 sur 7</td></tr>
+<tr><td class="k">Durée</td><td>quelques minutes</td><td>environ 4 minutes</td><td>2 minutes</td></tr>
+<tr><td class="k">Coût</td><td>à lire dans la facturation</td><td>à lire dans la facturation</td><td>≈ 0,22 $ (estimé)</td></tr>
+</table>
+<p>En passant de Lite à Balanced, Copilot retrouve le défaut d'architecture qu'il avait raté (le composant qui mélange affichage et services). Il publie aussi beaucoup plus: 16 remarques de plus, dont plusieurs semblent réelles et ne faisaient pas partie des défauts plantés. Deux ont été vérifiées dans le code: les routes de lecture (liste, statistiques, aperçu, détail) n'ont pas de <code>requireRole</code>, contrairement aux routes d'écriture, ce que notre propre règle interdit; et la fonction <code>recordUse</code> n'est appelée nulle part. Les autres (comparaison de dates sous forme de texte, accessibilité du tableau de bord, validation des plages de dates) restent à vérifier.</p>
+<p class="note">Les remarques d'air-review en plus sont surtout des doublons autour des abonnements non fermés. Le défaut que Lite a raté est une convention propre à notre projet: c'est le type de règle que seul un contrôle écrit pour ce projet attrape de façon fiable, et que Balanced attrape ici.</p>
+</section>
+
+<section class="pb">
+<h2>5. Comment chaque outil présente ses résultats</h2>
+<p>Les deux publient un commentaire par remarque, directement sur la ligne de code concernée.</p>
+
+<div class="pair">
+  <div>
+    <h3>Copilot</h3>
+    <figure><img src="img/r-copilot-inline.jpg"><figcaption>Gravité et catégorie en tête, explication courte, puis un bouton "Apply change" qui applique la correction.</figcaption></figure>
+  </div>
+  <div>
+    <h3>air-review</h3>
+    <figure><img src="img/r-airreview-inline.jpg"><figcaption>Gravité, catégorie, localisation, cause, puis la correction sous forme de code à copier.</figcaption></figure>
+  </div>
+</div>
+
+<h3>Copilot en Balanced: le défaut d'architecture est trouvé</h3>
+<figure class="w80"><img src="img/r-copilot-balanced.jpg"><figcaption>Même présentation qu'en Lite. Copilot reprend les étiquettes de gravité demandées dans notre fichier d'instructions ([BLOCKER], [MAJOR]).</figcaption></figure>
+
+<h3>air-review ajoute un résumé de PR</h3>
+<figure class="w70"><img src="img/r-airreview-resume.jpg"><figcaption>Verdict ("Changes requested"), nombre de points ouverts, modèle utilisé, coût (≈ 0,22 $) et durée (123 s). Le vote est "en attente de l'auteur".</figcaption></figure>
+
+<h3>Ce qui est mieux, ce qui l'est moins</h3>
+<table>
+<tr><th></th><th>Copilot</th><th>air-review</th></tr>
+<tr><td class="k">Lisibilité d'une remarque</td><td class="ok">Très courte, directe</td><td class="mid">Plus détaillée, parfois longue; réglable par instruction, à tester</td></tr>
+<tr><td class="k">Nombre de remarques</td><td class="mid">9 en Lite, 25 en Balanced</td><td class="ok">10, avec quelques doublons</td></tr>
+<tr><td class="k">Appliquer la correction</td><td class="ok">Un clic ("Apply change")</td><td class="mid">Code à copier à la main</td></tr>
+<tr><td class="k">Vue d'ensemble de la PR</td><td class="mid">Pas de résumé chiffré observé</td><td class="ok">Verdict, coût, durée, liste des points</td></tr>
+<tr><td class="k">Doublons</td><td class="ok">Aucun relevé</td><td class="mid">Quelques doublons sur les abonnements</td></tr>
+<tr><td class="k">Effet sur la fusion</td><td class="mid">Commente seulement: ne vote pas, ne bloque pas (confirmé par la documentation Microsoft)</td><td class="ok">Vote et peut bloquer la fusion</td></tr>
+<tr><td class="k">Suivi après correction</td><td class="mid">À redemander à la main (confirmé par la documentation Microsoft)</td><td class="ok">Relit à chaque push et résout ses commentaires</td></tr>
+</table>
+</section>
+
+<section>
+<h2>6. Ce qu'il reste à vérifier, et ma proposition</h2>
+<table>
+<tr><td class="k">Coût réel de Copilot</td><td>Visible dans la facturation (compteur "GitHub Copilot for AzDO") environ 48 heures après les essais. Estimation de départ: de 0,05 à 1 $ par review en Lite; Balanced, plus profond, coûtera davantage. Microsoft donne le prix en crédits (1 crédit = 0,01 $).</td></tr>
+<tr><td class="k">Conformité</td><td>La FAQ Microsoft indique que le traitement peut se faire hors de la zone géographique de l'organisation (exemple cité: une organisation européenne traitée aux États-Unis). À confirmer pour notre cas. Pour air-review, un accès en réseau privé à Foundry est envisageable mais pas encore monté; à voir avec l'équipe sécurité.</td></tr>
+<tr><td class="k">Organisation de travail</td><td>Il y manque encore deux droits pour qu'air-review puisse commenter et voter, et la politique de build sur la branche principale.</td></tr>
+<tr><td class="k">Solidité des résultats</td><td>À confirmer sur quelques PR réelles; Lite et Balanced ont été essayés sur une seule PR.</td></tr>
+</table>
+<p class="lead"><b>Proposition:</b> démarrer par Copilot (en Balanced) sur un dépôt pilote pour une première base à faible effort, garder air-review là où les conventions internes et la maîtrise des données comptent, puis trancher après deux ou trois semaines d'usage réel.</p>
+</section>
+
+</body>
+</html>

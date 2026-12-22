@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Activer la revue de code Copilot sur un projet Azure DevOps</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #1d2330; margin: 0; }
+  h1 { font-size: 22pt; line-height: 1.15; margin: 0 0 3pt; color: #11213f; }
+  .sub { font-size: 11.5pt; color: #4a5568; margin: 0 0 3pt; }
+  .meta { font-size: 9pt; color: #6b7280; margin: 0 0 12pt; }
+  h2 { font-size: 13.5pt; margin: 14pt 0 7pt; color: #fff; background: #11213f; padding: 5pt 9pt; border-radius: 4pt; page-break-after: avoid; }
+  p { margin: 0 0 6pt; }
+  .step { display: grid; grid-template-columns: 20pt 1fr; gap: 8pt; margin-bottom: 9pt; page-break-inside: avoid; }
+  .num { width: 20pt; height: 20pt; border-radius: 50%; background: #2f6fdb; color: #fff; font-weight: 700; text-align: center; line-height: 20pt; font-size: 10pt; }
+  .step b { display: block; margin-bottom: 1pt; font-size: 10.5pt; }
+  .step p { margin: 0 0 4pt; }
+  .where { font-size: 9pt; color: #4a5568; }
+  figure { margin: 3pt 0 0; }
+  figure img { width: 100%; display: block; border: 1px solid #cfd5e1; border-radius: 3pt; }
+  figcaption { font-size: 8.5pt; color: #6b7280; margin-top: 2pt; }
+  .w80 img { width: 80%; } .w65 img { width: 65%; } .w55 img { width: 55%; } .w45 img { width: 45%; }
+  .box { border: 1px solid #d5dae3; border-left: 4pt solid #2f6fdb; border-radius: 4pt; padding: 7pt 10pt; margin: 6pt 0 9pt; font-size: 9.5pt; background: #f8f9fb; page-break-inside: avoid; }
+  .box b { color: #11213f; }
+  .warn { border-left-color: #d98a00; background: #fff9ec; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.5pt; margin: 4pt 0 8pt; }
+  th, td { border: 1px solid #d5dae3; padding: 5pt 7pt; text-align: left; vertical-align: top; }
+  th { background: #eef1f6; font-weight: 600; }
+  tr { page-break-inside: avoid; }
+  td.k { font-weight: 600; background: #f8f9fb; width: 28%; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 9pt; align-items: start; }
+  code { font-family: Menlo, Consolas, monospace; font-size: 8.5pt; background: #f1f3f7; padding: 0 2pt; border-radius: 2pt; }
+  ul { margin: 2pt 0 6pt; padding-left: 15pt; } li { margin-bottom: 2pt; }
+  .note { font-size: 8.5pt; color: #5b6472; }
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Activer la revue de code Copilot sur un projet Azure DevOps</h1>
+<p class="sub">Guide pas à pas, avec captures d'écran et résultat</p>
+<p class="meta">22 décembre 2026 · testé sur un projet Azure DevOps de démonstration</p>
+
+<p>Copilot peut relire les pull requests d'un dépôt Azure Repos et laisser ses remarques directement sur le code, avec parfois une correction à appliquer d'un clic. Il n'y a rien à installer ni à héberger: tout se règle dans Azure DevOps, en quatre niveaux (facturation, organisation, projet, dépôt). Ce guide suit l'ordre que j'ai utilisé, avec ce que l'on voit à l'écran à chaque étape.</p>
+
+<div class="box"><b>Avant de commencer.</b> Il faut un dépôt Git dans Azure Repos (les dépôts TFVC ne sont pas pris en charge) et un abonnement Azure à lier à l'organisation. Selon l'étape, il faut être administrateur de la collection de projets (organisation), administrateur du projet, ou propriétaire du dépôt. Aucune licence GitHub Copilot n'est demandée: l'usage est facturé directement sur l'abonnement Azure.</div>
+
+<h2>Mise en place</h2>
+
+<div class="step"><div class="num">1</div><div>
+<b>Lier un abonnement Azure à l'organisation</b>
+<p class="where">Organization settings, Billing</p>
+<p>Copilot est facturé à l'usage, donc la facturation doit exister avant le reste. Choisir un abonnement Azure: s'il est vide, il ne coûte rien tant qu'aucune review n'est lancée.</p>
+<figure class="w55"><img src="img/t1-billing.jpg"><figcaption>Abonnement lié (identifiant masqué).</figcaption></figure>
+</div></div>
+
+<div class="step"><div class="num">2</div><div>
+<b>Autoriser Copilot pour l'organisation</b>
+<p class="where">Organization settings, Repos, Repositories, section "GitHub Copilot code review"</p>
+<p>Passer "Allow repositories in this organization to use Copilot code review" sur On. Ne pas utiliser "Enable all" si l'on veut garder la main projet par projet. La zone "Custom instructions" juste en dessous accepte des consignes communes à toute l'organisation (4 000 caractères).</p>
+<figure class="w80"><img src="img/t2-org.jpg"></figure>
+</div></div>
+
+<div class="step"><div class="num">3</div><div>
+<b>Autoriser Copilot pour le projet</b>
+<p class="where">Project settings, Repos, Repositories, onglet Settings</p>
+<p>Même réglage à l'échelle du projet, avec en plus le niveau d'effort par défaut.</p>
+<figure class="w80"><img src="img/t3-project.jpg"></figure>
+</div></div>
+
+<div class="step"><div class="num">4</div><div>
+<b>Choisir l'effort de review</b>
+<p class="where">Même écran, "Default effort level"</p>
+<p>Deux niveaux sont disponibles: Lite ("Efficient review, low cost") et Balanced ("Deep analysis, moderate cost"). Un troisième, Max, est annoncé comme "coming soon". Plus l'effort est élevé, plus la review consomme de jetons et coûte. La case "Allow individual repositories to set their own default effort level" permet à chaque dépôt de choisir le sien. Dans notre essai, le bouton de la PR appliquait toujours l'effort par défaut du projet: pour changer d'effort, j'ai modifié ce réglage.</p>
+<figure class="w45"><img src="img/t3b-effort-options.jpg"></figure>
+</div></div>
+
+<div class="step"><div class="num">5</div><div>
+<b>Activer Copilot sur le dépôt</b>
+<p class="where">Project settings, Repos, Repositories, choisir le dépôt, onglet Settings</p>
+<p>Le réglage "Enable Copilot code review for pull requests in this repository" est désactivé par défaut. Une fois sur On, GitHub Copilot apparaît dans la liste des relecteurs de chaque PR du dépôt.</p>
+<figure class="w55"><img src="img/t4-repo.jpg"></figure>
+</div></div>
+
+<div class="step"><div class="num">6</div><div>
+<b>Écrire les règles de l'équipe</b>
+<p class="where">Un fichier à la racine du dépôt, sur la branche principale</p>
+<p>Copilot lit <code>.github/copilot-instructions.md</code> ou <code>.azuredevops/copilot-instructions.md</code>. Ici, le fichier décrit l'architecture, les règles de sécurité, d'argent et d'interface, et demande de commencer chaque remarque par une étiquette de gravité. On peut aussi cibler des dossiers avec des fichiers <code>*.instructions.md</code> (avec une ligne <code>applyTo</code> en tête). Les instructions peuvent aussi être saisies au niveau du projet ou de l'organisation; en cas de conflit, l'ordre est dépôt, puis projet, puis organisation, sans garantie stricte selon Microsoft.</p>
+<figure class="w80"><img src="img/t5-instructions-file.jpg"><figcaption>Le fichier d'instructions de notre projet de test, vu dans Azure Repos.</figcaption></figure>
+<p class="note">Après une modification du fichier, relancer une review pour qu'elle soit prise en compte: les PR déjà relues ne sont pas mises à jour.</p>
+</div></div>
+
+<h2>Lancer une review et lire le résultat</h2>
+
+<div class="step"><div class="num">7</div><div>
+<b>Demander la review depuis la PR</b>
+<p class="where">Pull request, colonne Reviewers</p>
+<p>Cliquer sur "Request" (ou "Re-request" si une review existe déjà) à côté de GitHub Copilot. En survolant le bouton, une info-bulle indique l'effort qui sera appliqué.</p>
+<figure class="w55"><img src="img/t6-request-balanced.png"><figcaption>L'info-bulle annonce l'effort: ici Balanced.</figcaption></figure>
+</div></div>
+
+<div class="step"><div class="num">8</div><div>
+<b>Attendre la fin</b>
+<p>La mention "Review in progress" s'affiche, avec un bouton Cancel (les commentaires déjà publiés restent si l'on annule). Sur une PR de 51 fichiers, la review en Balanced a pris environ quatre minutes.</p>
+<figure class="w55"><img src="img/t7-in-progress.png"></figure>
+</div></div>
+
+<div class="step"><div class="num">9</div><div>
+<b>Lire les remarques</b>
+<p>Copilot publie un commentaire par remarque, sur la ligne concernée. Chaque commentaire commence par une gravité (CRITICAL, MODERATE) et une catégorie (bug, custom pour nos règles, accessibilité...), puis l'explication. Quand la correction est simple, un bloc "Suggested change" propose le remplacement et un bouton "Apply change" l'applique.</p>
+<div class="pair">
+  <figure><img src="img/t9-result-lite.jpg"><figcaption>Effort Lite: texte en dur dans l'interface, avec la correction à appliquer.</figcaption></figure>
+  <figure><img src="img/t10-result-balanced.jpg"><figcaption>Effort Balanced: composant qui mélange affichage et services, contre l'architecture du projet.</figcaption></figure>
+</div>
+<p style="margin-top:5pt">Copilot laisse toujours un simple commentaire: il n'approuve jamais la PR, ne demande pas de modification et ne bloque pas la fusion. Il ne lit pas non plus les réponses qu'on lui fait.</p>
+</div></div>
+
+<div class="box"><b>Résultat sur la PR de test</b> (51 fichiers, 7 défauts plantés). En Lite, Copilot a publié 9 remarques et trouvé 6 défauts sur 7. En Balanced, il a publié 25 remarques et trouvé les 7. La comparaison complète avec notre outil air-review se trouve dans le document de comparaison.</div>
+
+<h2>Aller plus loin</h2>
+
+<div class="step"><div class="num">10</div><div>
+<b>Déclencher la review automatiquement</b>
+<p class="where">Project settings, Repos, Repositories, choisir la branche cible, onglet Policies (ou Repos, Branches, menu de la branche, Branch policies)</p>
+<p>Activer "Automatically request Copilot code review" sur la branche cible, par exemple <code>main</code>. À répéter pour chaque branche cible. Cette politique est distincte de l'activation de Copilot: les deux sont nécessaires.</p>
+<figure class="w65"><img src="img/t8-policy-auto.jpg"><figcaption>Le réglage, ici désactivé: je n'ai pas activé cette politique pendant l'essai.</figcaption></figure>
+<div class="box warn"><b>À savoir.</b> La politique lance la review quand une PR est créée vers la branche. Copilot ne relit pas automatiquement après de nouveaux commits: la documentation Microsoft précise qu'il faut cliquer sur "Re-request". Elle ne fait en outre qu'une seule review terminée par version de la PR: pour relancer sur un code inchangé, il faut d'abord un nouveau commit.</div>
+</div></div>
+
+<div class="step"><div class="num">11</div><div>
+<b>Suivre le coût</b>
+<p>L'usage est compté en jetons puis converti en crédits (1 crédit vaut 0,01 $). Il apparaît dans Azure Cost Management, sous le compteur "GitHub Copilot for AzDO", environ 48 heures après la review. Pour être prévenu, créer un budget dans Cost Management, Budgets, filtré sur le produit "GitHub Copilot for Azure DevOps": il envoie des alertes mais n'arrête pas les reviews. Pour arrêter de payer, remettre les réglages du dépôt, du projet et de l'organisation sur Off.</p>
+</div></div>
+
+<h2>Limites et dépannage</h2>
+<table>
+<tr><td class="k">Taille de la PR</td><td>100 fichiers modifiés au plus, et 100 changements au plus. Le dépôt ne doit pas dépasser 10 Go.</td></tr>
+<tr><td class="k">État de la PR</td><td>Active et sans conflit de fusion ("Merge succeeded").</td></tr>
+<tr><td class="k">Reviews en parallèle</td><td>Une par PR, deux par utilisateur, cinq par organisation.</td></tr>
+<tr><td class="k">Une review échoue</td><td>Juste après avoir lié la facturation, mes deux premières demandes ont échoué sans message; la même demande a fonctionné environ une heure plus tard. Les journaux d'une review en échec se trouvent dans Organization settings, Agent pools, pool "Azure Pipelines".</td></tr>
+<tr><td class="k">Où le code est traité</td><td>La FAQ Microsoft indique que le traitement peut se faire hors de la zone géographique de l'organisation (exemple cité: une organisation européenne traitée aux États-Unis). À confirmer avec l'équipe sécurité avant un déploiement.</td></tr>
+</table>
+<p class="note">Sources: documentation Microsoft Learn «Get started with Copilot code review for pull requests - Azure Repos», sa page d'instructions personnalisées et sa FAQ (consultées le 22 décembre 2026), complétées par les essais décrits ici.</p>
+
+</body>
+</html>

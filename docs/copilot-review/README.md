@@ -8,7 +8,7 @@ La PR de test (la PR 12, scénario 07) contient 51 fichiers et sept problèmes p
 
 Copilot, en effort Lite, a trouvé 6 des 7 problèmes en quelques minutes, avec des suggestions de correction applicables en un clic. Il a raté le problème d'architecture (un composant qui contourne la séparation conteneur/présentateur du projet). Il a aussi remonté trois remarques supplémentaires, dont deux restent à vérifier. Le coût réel de cette review n'est pas encore visible: Azure l'affiche environ 48 heures après dans Cost Management. GitHub estime une review Lite entre 0,05 $ et 1 $, moyenne 0,25 $.
 
-air-review, dans la même PR Azure DevOps et avec les mêmes règles d'équipe, a trouvé les 7 problèmes sur 7 en environ deux minutes, pour environ 0,22 $ (coût estimé affiché dans son résumé). Il a ajouté trois remarques sur des abonnements non nettoyés, dont une redite d'un problème déjà signalé. Le pipeline se termine en "échec" (code 10): c'est voulu, il signifie "des remarques bloquantes sont ouvertes, l'auteur doit corriger", pas une panne.
+air-review, dans la même PR Azure DevOps et avec les mêmes règles d'équipe, a trouvé les 7 problèmes sur 7 en environ deux minutes, pour environ 0,22 $ (coût estimé affiché dans son résumé). Il a ajouté trois remarques, surtout des doublons autour des abonnements non nettoyés. Le pipeline se termine en "échec" (code 10): c'est voulu, il signifie "des remarques bloquantes sont ouvertes, l'auteur doit corriger", pas une panne.
 
 Attention à la portée de ces chiffres: un seul passage, une seule PR, un seul dépôt. Ils indiquent un ordre de grandeur, pas une preuve générale.
 
@@ -141,7 +141,7 @@ Copilot a posté 9 commentaires, chacun avec un niveau (CRITICAL ou MODERATE), u
 
 Remarques supplémentaires de Copilot: le message d'erreur écrit en dur dans la notification (un vrai défaut non planté, qu'air-review avait aussi trouvé en local), un abonnement non nettoyé sur `queryParamMap` dans le conteneur, et l'absence de validation sur la route d'aperçu. Les deux dernières n'ont pas été vérifiées dans le code.
 
-Remarques supplémentaires d'air-review: l'abonnement de route non nettoyé dans le conteneur (signalé deux fois sous deux titres différents, donc du bruit), et le message d'erreur écrit en dur, déjà vu en local. Il n'a pas signalé l'absence de validation sur la route d'aperçu, que Copilot a remontée sans que nous l'ayons vérifiée.
+Remarques supplémentaires d'air-review: l'abonnement de route non nettoyé dans le conteneur (signalé deux fois sous deux titres différents, donc du bruit), et une remarque qui reprend l'abonnement du composant de commande en y ajoutant le message d'erreur écrit en dur, déjà vu en local. Il n'a pas signalé l'absence de validation sur la route d'aperçu, que Copilot a remontée sans que nous l'ayons vérifiée.
 
 ![Les deux reviews sur la PR 12](img/19-pr12-both-reviews.jpg)
 
