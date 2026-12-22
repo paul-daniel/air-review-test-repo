@@ -8,7 +8,7 @@ La PR de test (la PR 12, scénario 07) contient 51 fichiers et sept problèmes p
 
 Copilot, en effort Lite, a trouvé 6 des 7 problèmes en quelques minutes, avec des suggestions de correction applicables en un clic. Il a raté le problème d'architecture (un composant qui contourne la séparation conteneur/présentateur du projet). Il a aussi remonté trois remarques supplémentaires, dont deux restent à vérifier. Le coût réel de cette review n'est pas encore visible: Azure l'affiche environ 48 heures après dans Cost Management. GitHub estime une review Lite entre 0,05 $ et 1 $, moyenne 0,25 $.
 
-air-review, mesuré en local sur la même PR avec les mêmes règles d'équipe, a trouvé 7 problèmes sur 7 pour environ 0,11 $ (voir le scénario). Sa review dans la PR Azure DevOps n'a pas encore abouti: elle s'est arrêtée sur une limite technique (voir la partie 3), corrigée dans la PR 13 qui attend d'être fusionnée. Les chiffres d'air-review dans Azure DevOps sont donc à ajouter ensuite.
+air-review, dans la même PR Azure DevOps et avec les mêmes règles d'équipe, a trouvé les 7 problèmes sur 7 en environ deux minutes, pour environ 0,22 $ (coût estimé affiché dans son résumé). Il a ajouté trois remarques sur des abonnements non nettoyés, dont une redite d'un problème déjà signalé. Le pipeline se termine en "échec" (code 10): c'est voulu, il signifie "des remarques bloquantes sont ouvertes, l'auteur doit corriger", pas une panne.
 
 Attention à la portée de ces chiffres: un seul passage, une seule PR, un seul dépôt. Ils indiquent un ordre de grandeur, pas une preuve générale.
 
@@ -109,7 +109,7 @@ Une fois l'agent fonctionnel, air-review a relu la PR 11 (les fichiers de docume
 
 ### Sur la grosse PR, le modèle a manqué de budget de sortie
 
-Sur la PR 12 (49 fichiers à relire), le modèle de raisonnement a consommé les 16 384 tokens de sortie autorisés, dont 14 080 de raisonnement caché, avant d'écrire ses remarques. Le pipeline s'arrête alors avec le code 30 (erreur d'outil, pas verdict). Rien n'a été publié sur la PR. La correction est une ligne de configuration (`review.maxOutputTokens: 32768`), proposée dans la PR 13 parce que `main` est protégé.
+Sur la PR 12 (49 fichiers à relire), le modèle de raisonnement a consommé les 16 384 tokens de sortie autorisés, dont 14 080 de raisonnement caché, avant d'écrire ses remarques. Le pipeline s'arrête alors avec le code 30 (erreur d'outil, pas verdict). Rien n'a été publié sur la PR. La correction est une ligne de configuration (`review.maxOutputTokens: 32768`), passée par la PR 13 parce que `main` est protégé. Une fois fusionnée, la review de la PR 12 a abouti.
 
 ![Code 30](img/15-air-review-exit-30.jpg)
 
@@ -129,7 +129,7 @@ Copilot a posté 9 commentaires, chacun avec un niveau (CRITICAL ou MODERATE), u
 
 ### Résultat, problème par problème
 
-| # | Problème planté | Copilot (Lite) | air-review (local, mêmes règles) |
+| # | Problème planté | Copilot (Lite) | air-review (dans la PR 12) |
 | - | --------------- | -------------- | -------------------------------- |
 | a | Clé secrète écrite dans `config.ts` | Trouvé, CRITICAL, propose de la lire depuis l'environnement | Trouvé, BLOCKER (règle déterministe) |
 | b | `PATCH` sans `requireRole` ni validation | Trouvé, CRITICAL (le contrôle de rôle manque) | Trouvé, BLOCKER |
@@ -137,15 +137,19 @@ Copilot a posté 9 commentaires, chacun avec un niveau (CRITICAL ou MODERATE), u
 | d | Abonnement qui survit au composant | Trouvé, MAJOR | Trouvé, MAJOR (règle déterministe) |
 | e | Remise en pourcentage en unités fractionnaires | Trouvé, CRITICAL, avec le correctif | Trouvé, CRITICAL |
 | f | Le store modifie un tableau sur place | Trouvé, MAJOR, avec le correctif | Trouvé, MAJOR |
-| g | Texte vide écrit en dur, sans traduction | Trouvé, MAJOR, avec le correctif | Trouvé, MAJOR (confiance 0,5, ne bloque pas) |
+| g | Texte vide écrit en dur, sans traduction | Trouvé, MAJOR, avec le correctif | Trouvé, MAJOR |
 
 Remarques supplémentaires de Copilot: le message d'erreur écrit en dur dans la notification (un vrai défaut non planté, qu'air-review avait aussi trouvé en local), un abonnement non nettoyé sur `queryParamMap` dans le conteneur, et l'absence de validation sur la route d'aperçu. Les deux dernières n'ont pas été vérifiées dans le code.
 
+Remarques supplémentaires d'air-review: l'abonnement de route non nettoyé dans le conteneur (signalé deux fois sous deux titres différents, donc du bruit), et le message d'erreur écrit en dur, déjà vu en local. Il n'a pas signalé l'absence de validation sur la route d'aperçu, que Copilot a remontée sans que nous l'ayons vérifiée.
+
+![Les deux reviews sur la PR 12](img/19-pr12-both-reviews.jpg)
+
 ### Ce que l'on peut en dire, et ce que l'on ne peut pas dire
 
-Les deux outils trouvent l'essentiel. Copilot a un avantage clair: aucun pipeline, aucun agent, aucune clé de modèle à gérer, et des suggestions applicables en un clic. air-review a deux avantages: ses règles déterministes attrapent à coup sûr les conventions du projet (le problème c, raté par Copilot), et son coût est connu à la ligne près dans le résumé de la PR. En contrepartie, air-review demande un agent et une configuration.
+Sur cette PR, les deux outils trouvent l'essentiel. Copilot a un avantage clair: aucun pipeline, aucun agent, aucune clé de modèle à gérer, et des suggestions applicables en un clic. air-review a trouvé le problème que Copilot a raté (la convention du projet sur conteneur/présentateur, attrapée par une règle déterministe), et affiche son coût à la ligne près dans le résumé de la PR. En contrepartie, air-review demande un agent, une configuration et une limite de sortie bien réglée pour les grosses PR (voir la partie 3).
 
-Ce qui manque encore pour conclure: la review d'air-review dans Azure DevOps sur cette PR (en attente de la PR 13), le coût réel de Copilot (visible dans Cost Management environ 48 heures après, compteur "GitHub Copilot for AzDO"), une review Copilot en effort Balanced, et d'autres PR que celle-ci.
+Les limites de cette comparaison: un seul passage, une seule PR, un seul dépôt, et des règles d'équipe écrites par le même auteur que les problèmes plantés. Le coût réel de Copilot n'est pas encore connu (Cost Management, environ 48 heures après, compteur "GitHub Copilot for AzDO"). Il manque aussi une review Copilot en effort Balanced et d'autres PR.
 
 ## Lancer la review Copilot automatiquement
 
